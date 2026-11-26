@@ -117,6 +117,26 @@ HOSTED_MCP_TOOL_NOTES: dict[str, str] = {
     ),
 }
 
+# Hand-written pages for tools that run only on CrowdStrike MCP, or behave
+# differently there. The generator documents only this repo's modules, so
+# generate_overview_page links these pages instead. Each entry is
+# (title, path under docs/, summary).
+CROWDSTRIKE_MCP_ONLY_PAGES: list[tuple[str, str, str]] = [
+    (
+        "Cloud Compliance",
+        "usage/crowdstrike-mcp-compliance",
+        "`falcon_search_compliance_frameworks`, `falcon_search_compliance_controls`, and "
+        "`falcon_get_compliance_posture`: score cloud assets against compliance frameworks.",
+    ),
+    (
+        "Vulnerabilities and Cloud Assets",
+        "usage/crowdstrike-mcp-vulnerabilities",
+        "`falcon_search_images`, plus how `falcon_search_vulnerabilities`, "
+        "`falcon_search_serverless_vulnerabilities`, `falcon_search_cspm_assets`, and "
+        "`falcon_search_cloud_insights` behave on CrowdStrike MCP.",
+    ),
+]
+
 # Per-tool scope overrides. The automatic scope extractor widens to every
 # operation in a class-level dispatch table when the subscript key is a runtime
 # parameter (e.g. ``self._OPERATIONS[entity_type]``). Override here to publish
@@ -1577,11 +1597,22 @@ def generate_overview_page(modules: dict[str, dict[str, Any]]) -> str:
         "`falcon_create_policy_prevention`)."
     )
     lines.append("")
+    lines.append("### CrowdStrike MCP-only tools and behavior")
+    lines.append("")
+    lines.append(
+        "These pages document tools that run only on CrowdStrike MCP, and tools that "
+        "behave differently there than on this self-hosted server:"
+    )
+    lines.append("")
+    for title, path, summary in CROWDSTRIKE_MCP_ONLY_PAGES:
+        lines.append(f"- [{title}]({SITE_BASE_PATH}/{path}/): {summary}")
+    lines.append("")
     return "\n".join(lines)
 
 
 def validate_hosted_mcp_notes(modules: dict[str, dict[str, Any]]) -> None:
-    """Fail loudly when a hosted-MCP note key matches no module or no registered tool.
+    """Fail loudly when a hosted-MCP note key matches no module or no registered tool,
+    or a CrowdStrike MCP-only page path matches no file.
 
     Both note dicts are keyed by name, so a module or tool rename silently drops the
     note: the page regenerates without it, the committed docs match, and the docs
@@ -1596,6 +1627,14 @@ def validate_hosted_mcp_notes(modules: dict[str, dict[str, Any]]) -> None:
     }
     stale_tools = sorted(set(HOSTED_MCP_TOOL_NOTES) - known_tools)
 
+    # The pages are hand-written, so a rename or delete would leave a dead link
+    # that nothing else would catch.
+    missing_pages = sorted(
+        path
+        for _, path, _ in CROWDSTRIKE_MCP_ONLY_PAGES
+        if not (PROJECT_ROOT / "docs" / f"{path}.md").is_file()
+    )
+
     problems = []
     if stale_modules:
         problems.append(
@@ -1605,9 +1644,13 @@ def validate_hosted_mcp_notes(modules: dict[str, dict[str, Any]]) -> None:
         problems.append(
             f"HOSTED_MCP_TOOL_NOTES keys match no registered tool: {', '.join(stale_tools)}"
         )
+    if missing_pages:
+        problems.append(
+            f"CROWDSTRIKE_MCP_ONLY_PAGES paths match no file under docs/: {', '.join(missing_pages)}"
+        )
     if problems:
         raise ValueError(
-            "Stale hosted-MCP note keys in scripts/generate_module_docs.py. "
+            "Stale hosted-MCP note keys or pages in scripts/generate_module_docs.py. "
             "Update or remove them after a rename:\n  " + "\n  ".join(problems)
         )
 

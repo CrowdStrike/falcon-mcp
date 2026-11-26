@@ -52,3 +52,10 @@ Module and tool coverage also differs:
 - [Guardian](/falcon-mcp/modules/guardian/): `falcon_search_guardian_prompts` is not available on CrowdStrike MCP.
 - [Discover](/falcon-mcp/modules/discover/): `falcon_search_managed_assets` is not available on CrowdStrike MCP.
 - [Policies](/falcon-mcp/modules/policies/): CrowdStrike MCP does not use the unified `policy_type`-discriminated tools. It instead exposes six policy-type-specific variants of each tool (for example `falcon_search_policies_firewall`, `falcon_create_policy_prevention`).
+
+### CrowdStrike MCP-only tools and behavior
+
+These pages document tools that run only on CrowdStrike MCP, and tools that behave differently there than on this self-hosted server:
+
+- [Cloud Compliance](/falcon-mcp/usage/crowdstrike-mcp-compliance/): `falcon_search_compliance_frameworks`, `falcon_search_compliance_controls`, and `falcon_get_compliance_posture`: score cloud assets against compliance frameworks.
+- [Vulnerabilities and Cloud Assets](/falcon-mcp/usage/crowdstrike-mcp-vulnerabilities/): `falcon_search_images`, plus how `falcon_search_vulnerabilities`, `falcon_search_serverless_vulnerabilities`, `falcon_search_cspm_assets`, and `falcon_search_cloud_insights` behave on CrowdStrike MCP.

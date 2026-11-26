@@ -1163,6 +1163,31 @@ class TestHostedMcpNotes(unittest.TestCase):
                 f"Tool {name!r} has a hosted-MCP note but is not named in the overview summary",
             )
 
+    def test_missing_crowdstrike_mcp_page_raises(self):
+        import scripts.generate_module_docs as _gmd
+
+        with patch.object(
+            _gmd,
+            "CROWDSTRIKE_MCP_ONLY_PAGES",
+            [("Gone", "usage/crowdstrike-mcp-gone", "x")],
+        ):
+            with self.assertRaises(ValueError) as ctx:
+                validate_hosted_mcp_notes(self.modules)
+        self.assertIn("usage/crowdstrike-mcp-gone", str(ctx.exception))
+
+    def test_overview_links_every_crowdstrike_mcp_page(self):
+        from scripts.generate_module_docs import CROWDSTRIKE_MCP_ONLY_PAGES
+
+        page = generate_overview_page(self.modules)
+        section = page.split("### CrowdStrike MCP-only tools and behavior", 1)[1]
+
+        for _, path, _ in CROWDSTRIKE_MCP_ONLY_PAGES:
+            self.assertIn(
+                f"/falcon-mcp/{path}/",
+                section,
+                f"Page {path!r} is not linked from the CrowdStrike MCP overview section",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
