@@ -152,7 +152,7 @@ Search vulnerabilities in serverless functions across AWS, Azure, and Google Clo
 **Required scopes:** `falcon-container-image:read`
 
 > [!NOTE]
-> Available only on CrowdStrike MCP.
+> Available only on CrowdStrike MCP. The self-hosted falcon-mcp server does not have this tool.
 
 List the container images that CrowdStrike Image Assessment has assessed. The tool returns images, not findings: one row per registry, repository, and tag, with finding counts and the worst severities. Use it for questions such as "which images do I have in registry X", "which images contain CVE-X", "the most vulnerable images", and "is image X running anywhere".
 

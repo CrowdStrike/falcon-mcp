@@ -29,6 +29,6 @@ This gives tools like Claude Desktop, VS Code, Gemini CLI, and custom agents dir
 
 Plus Real Time Response, Scheduled Reports, Shield, and more — [see all modules](/falcon-mcp/modules/overview/).
 
-Some tools are available only on CrowdStrike MCP, or behave differently there. See the pages for [cloud compliance](/falcon-mcp/usage/crowdstrike-mcp-compliance/) and for [vulnerabilities and cloud assets](/falcon-mcp/usage/crowdstrike-mcp-vulnerabilities/).
+The cloud compliance tools and `falcon_search_images` are available only on CrowdStrike MCP, and some vulnerability and cloud asset tools behave differently there. See the pages for [cloud compliance](/falcon-mcp/usage/crowdstrike-mcp-compliance/) and for [vulnerabilities and cloud assets](/falcon-mcp/usage/crowdstrike-mcp-vulnerabilities/).
 
 Ready to get started? Follow the [quickstart guide](/falcon-mcp/getting-started/quickstart/) to connect your first AI assistant in under 5 minutes.

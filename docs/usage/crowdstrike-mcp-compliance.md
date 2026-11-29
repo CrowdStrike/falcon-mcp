@@ -64,6 +64,9 @@ When the API rejects a filter, the response carries the API error under `results
 
 **Required scopes:** `cloud-security-policies:read`
 
+> [!NOTE]
+> Available only on CrowdStrike MCP. The self-hosted falcon-mcp server does not have this tool.
+
 Search compliance frameworks to resolve a framework name to its UUID and catalog details. This is the entry point for every compliance workflow: use it first, then pass the UUID to `falcon_get_compliance_posture`.
 
 **Parameters:**
@@ -102,6 +105,9 @@ Filter by authority when the user names a well-known standard. "SOC 2", "PCI", a
 ### `falcon_search_compliance_controls`
 
 **Required scopes:** `cloud-security-policies:read`
+
+> [!NOTE]
+> Available only on CrowdStrike MCP. The self-hosted falcon-mcp server does not have this tool.
 
 Search compliance controls and return their definitions, including the frameworks each control maps to. Use it to list the controls that make up a framework, or to find controls on a topic such as identity or encryption.
 
@@ -147,6 +153,9 @@ For topic searches, filter on `compliance_control_section`. Requirement is a cod
 ### `falcon_get_compliance_posture`
 
 **Required scopes:** `cloud-security-assets:read`
+
+> [!NOTE]
+> Available only on CrowdStrike MCP. The self-hosted falcon-mcp server does not have this tool.
 
 Get the compliance posture of one or more frameworks: an overall score, plus per-section scores. Use it to answer "what is our posture for framework X in account, environment, or business unit Y".
 
