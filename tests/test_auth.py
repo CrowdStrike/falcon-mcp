@@ -70,6 +70,20 @@ class TestAPIKeyAuthMiddleware:
         assert response.status_code == 200
         assert response.json() == {"status": "ok"}
 
+    def test_returns_401_with_wrong_non_ascii_api_key(self):
+        """Test middleware returns 401 for a non-ASCII key that differs from a non-ASCII configured key."""
+        app = Starlette(routes=[Route("/", homepage, methods=["GET"])])
+        non_ascii_client = TestClient(auth_middleware(app, api_key="cl\u00e9-secr\u00e8te"))
+        response = non_ascii_client.get("/", headers={"x-api-key": "cl\u00e9-secr\u00e9te".encode("utf-8")})
+        assert response.status_code == 401
+        assert response.json() == {"error": "Unauthorized"}
+
+    def test_unencodable_api_key_fails_at_construction(self):
+        """Test a configured key that cannot be encoded as UTF-8 fails when the middleware is built."""
+        app = Starlette(routes=[Route("/", homepage, methods=["GET"])])
+        with pytest.raises(UnicodeEncodeError):
+            auth_middleware(app, api_key="bad-\udcff-key")
+
 
 class TestAPIKeyHeaderCaseSensitivity:
     """Test that HTTP headers are handled case-insensitively."""

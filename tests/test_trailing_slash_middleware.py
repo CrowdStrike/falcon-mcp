@@ -211,6 +211,34 @@ class TestContentTypeNormalization:
         assert response.status_code == 200
         assert response.json()["content_type"] == "application/json; charset=utf-8"
 
+    def test_json_rpc_match_is_case_insensitive(self):
+        """Application/JSON-RPC is rewritten like the lowercase form."""
+        app = _make_content_type_app()
+        client = TestClient(app)
+        response = client.post(
+            "/mcp",
+            content='{"method":"tools/call"}',
+            headers={"Content-Type": "Application/JSON-RPC"},
+        )
+        assert response.status_code == 200
+        assert response.json()["content_type"] == "application/json"
+
+    def test_non_utf8_content_type_passed_through(self):
+        """A Content-Type holding a byte that is not valid UTF-8 is passed through unchanged."""
+        import asyncio
+
+        seen: list[list[tuple[bytes, bytes]]] = []
+
+        async def inner_app(scope, receive, send):
+            seen.append(scope["headers"])
+
+        wrapped = normalize_content_type_middleware(inner_app)
+        scope = {"type": "http", "headers": [(b"content-type", b"application/json\xff")]}
+
+        asyncio.run(wrapped(scope, None, None))
+
+        assert seen == [[(b"content-type", b"application/json\xff")]]
+
     def test_plain_json_left_untouched(self):
         """application/json is left unchanged."""
         app = _make_content_type_app()

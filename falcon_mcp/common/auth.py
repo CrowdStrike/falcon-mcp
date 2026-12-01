@@ -55,16 +55,13 @@ def normalize_content_type_middleware(app: ASGIApp) -> ASGIApp:
             headers: list[tuple[bytes, bytes]] = scope.get("headers", [])
             new_headers: list[tuple[bytes, bytes]] = []
             for name, value in headers:
-                if name == b"content-type":
-                    decoded = value.decode("utf-8")
-                    if decoded.lower().startswith("application/json-rpc"):
-                        # Replace only the media type, keep params (e.g. "; charset=utf-8")
-                        rest = decoded[len("application/json-rpc"):]
-                        new_value = f"application/json{rest}"
-                        ct_logger.debug(
-                            "Normalized Content-Type: %s -> %s", decoded, new_value
-                        )
-                        value = new_value.encode("utf-8")
+                if name == b"content-type" and value.lower().startswith(b"application/json-rpc"):
+                    # Replace only the media type, keep params (e.g. "; charset=utf-8")
+                    new_value = b"application/json" + value[len(b"application/json-rpc"):]
+                    ct_logger.debug(
+                        "Normalized Content-Type: %r -> %r", value, new_value
+                    )
+                    value = new_value
                 new_headers.append((name, value))
             scope["headers"] = new_headers
         await app(scope, receive, send)
@@ -81,16 +78,22 @@ def auth_middleware(app: ASGIApp, api_key: str) -> ASGIApp:
 
     Returns:
         ASGI app that validates x-api-key header before passing to wrapped app
+
+    Raises:
+        UnicodeEncodeError: If api_key cannot be encoded as UTF-8.
     """
+    # Compare as bytes: compare_digest raises TypeError for str values that
+    # hold non-ASCII characters. Encoding here, once, makes an unencodable key
+    # fail at startup instead of on every request.
+    expected_key = api_key.encode("utf-8")
 
     async def middleware(scope: Scope, receive: ASGIReceive, send: ASGISend) -> None:
         if scope["type"] == "http":
             request = Request(scope)
-            # Compare as bytes: compare_digest raises TypeError for str values that
-            # hold non-ASCII characters. Starlette decodes header values as latin-1,
-            # so encoding back gives the bytes the client sent.
+            # Starlette decodes header values as latin-1, so encoding back gives
+            # the bytes the client sent.
             provided_key = request.headers.get("x-api-key", "").encode("latin-1")
-            if not secrets.compare_digest(provided_key, api_key.encode("utf-8")):
+            if not secrets.compare_digest(provided_key, expected_key):
                 response = JSONResponse({"error": "Unauthorized"}, status_code=401)
                 await response(scope, receive, send)
                 return
