@@ -122,7 +122,7 @@ class TestDiscoverModule(unittest.TestCase):
         self.assertEqual(first_call[0][0], "combined_hosts")
         self.assertEqual(
             first_call[1]["parameters"]["filter"],
-            "entity_type:'unmanaged'+platform_name:'Windows'",
+            "entity_type:'unmanaged'+(platform_name:'Windows')",
         )
         self.assertEqual(
             result["results"], [{"device_id": "host1", "hostname": "PC-001"}]
@@ -185,7 +185,7 @@ class TestDiscoverModule(unittest.TestCase):
         self.assertEqual(first_call[0][0], "combined_hosts")
         params = first_call[1]["parameters"]
         self.assertEqual(
-            params["filter"], "entity_type:'unmanaged'+criticality:'Critical'"
+            params["filter"], "entity_type:'unmanaged'+(criticality:'Critical')"
         )
         self.assertEqual(params["limit"], 50)
         self.assertEqual(params["offset"], 10)
@@ -215,7 +215,7 @@ class TestDiscoverModule(unittest.TestCase):
         self.assertEqual(first_call[0][0], "combined_hosts")
         self.assertEqual(
             first_call[1]["parameters"]["filter"],
-            "entity_type:'managed'+encryption_status:'Unencrypted'",
+            "entity_type:'managed'+(encryption_status:'Unencrypted')",
         )
         self.assertEqual(
             result["results"], [{"id": "host1", "encryption_status": "Unencrypted"}]
@@ -282,12 +282,78 @@ class TestDiscoverModule(unittest.TestCase):
         self.assertEqual(first_call[0][0], "combined_hosts")
         params = first_call[1]["parameters"]
         self.assertEqual(
-            params["filter"], "entity_type:'managed'+criticality:'Critical'"
+            params["filter"], "entity_type:'managed'+(criticality:'Critical')"
         )
         self.assertEqual(params["limit"], 50)
         self.assertEqual(params["offset"], 10)
         self.assertEqual(params["sort"], "hostname.asc")
         self.assertEqual(result["results"], [{"id": "host1", "hostname": "PC-001"}])
+
+
+    def test_search_unmanaged_assets_groups_or_filter(self):
+        """An OR in the caller's filter must not escape the unmanaged scope."""
+        self.client.command.return_value = {
+            "status_code": 200,
+            "body": {"meta": {"pagination": {"offset": 0, "limit": 100, "total": 0}}, "resources": []},
+        }
+
+        self.module.search_unmanaged_assets(
+            filter="hostname:'a',entity_type:'managed'"
+        )
+
+        params = self.client.command.call_args_list[0][1]["parameters"]
+        self.assertEqual(
+            params["filter"], "entity_type:'unmanaged'+(hostname:'a',entity_type:'managed')"
+        )
+
+    def test_search_managed_assets_groups_or_filter(self):
+        """An OR in the caller's filter must not escape the managed scope."""
+        self.client.command.return_value = {
+            "status_code": 200,
+            "body": {"meta": {"pagination": {"offset": 0, "limit": 100, "total": 0}}, "resources": []},
+        }
+
+        self.module.search_managed_assets(
+            filter="hostname:'a',entity_type:'unmanaged'"
+        )
+
+        params = self.client.command.call_args_list[0][1]["parameters"]
+        self.assertEqual(
+            params["filter"], "entity_type:'managed'+(hostname:'a',entity_type:'unmanaged')"
+        )
+
+    def test_search_assets_rejects_group_breakout(self):
+        """A filter that closes a group it did not open is rejected before any API call."""
+        for method in (self.module.search_unmanaged_assets, self.module.search_managed_assets):
+            self.client.command.reset_mock()
+            result = method(filter="hostname:'a'),entity_type:'managed'+(hostname:'b'")
+            self.client.command.assert_not_called()
+            self.assertIsInstance(result, list)
+            self.assertIn("error", result[0])
+
+    def test_search_assets_allows_parentheses_inside_quotes(self):
+        """Parentheses inside a quoted value are not treated as grouping."""
+        self.client.command.return_value = {
+            "status_code": 200,
+            "body": {"meta": {"pagination": {"offset": 0, "limit": 100, "total": 0}}, "resources": []},
+        }
+
+        self.module.search_unmanaged_assets(filter="hostname:'PC (1)'")
+
+        params = self.client.command.call_args_list[0][1]["parameters"]
+        self.assertEqual(params["filter"], "entity_type:'unmanaged'+(hostname:'PC (1)')")
+
+    def test_search_assets_without_filter_uses_base_only(self):
+        """No caller filter sends the base scope alone."""
+        self.client.command.return_value = {
+            "status_code": 200,
+            "body": {"meta": {"pagination": {"offset": 0, "limit": 100, "total": 0}}, "resources": []},
+        }
+
+        self.module.search_unmanaged_assets(filter=None)
+
+        params = self.client.command.call_args_list[0][1]["parameters"]
+        self.assertEqual(params["filter"], "entity_type:'unmanaged'")
 
 
 if __name__ == "__main__":
