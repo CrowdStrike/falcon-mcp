@@ -110,6 +110,8 @@ The key is a self-generated value (any secure string you create) that callers mu
 separate from your CrowdStrike API credentials. You can also supply it via the `FALCON_MCP_API_KEY`
 environment variable.
 
+If `--api-key` or `FALCON_MCP_API_KEY` is set to an empty value, the HTTP transports refuse to start.
+
 Clients pass the key in an `x-api-key` header. In an MCP client config:
 
 ```json

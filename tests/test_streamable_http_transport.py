@@ -336,6 +336,48 @@ class TestStreamableHttpTransport(unittest.TestCase):
             log_level="info",
         )
 
+    @patch("falcon_mcp.server.FalconClient")
+    @patch("falcon_mcp.server.FastMCP")
+    @patch("falcon_mcp.server.uvicorn")
+    def test_empty_api_key_refuses_to_start(
+        self,
+        mock_uvicorn,
+        mock_fastmcp,
+        mock_client,
+    ):
+        """An API key that is set but empty must not start an open server."""
+        mock_client_instance = MagicMock()
+        mock_client_instance.authenticate.return_value = True
+        mock_client.return_value = mock_client_instance
+        mock_fastmcp.return_value = MagicMock()
+
+        for empty in ("", "   "):
+            for transport in ("streamable-http", "sse"):
+                server = FalconMCPServer(api_key=empty)
+                with self.assertRaises(ValueError):
+                    server.run(transport)
+
+        mock_uvicorn.run.assert_not_called()
+
+    @patch("falcon_mcp.server.FalconClient")
+    @patch("falcon_mcp.server.FastMCP")
+    @patch("falcon_mcp.server.uvicorn")
+    def test_unset_api_key_still_starts(
+        self,
+        mock_uvicorn,
+        mock_fastmcp,
+        mock_client,
+    ):
+        """No API key at all keeps the existing behaviour."""
+        mock_client_instance = MagicMock()
+        mock_client_instance.authenticate.return_value = True
+        mock_client.return_value = mock_client_instance
+        mock_fastmcp.return_value = MagicMock()
+
+        FalconMCPServer(api_key=None).run("streamable-http")
+
+        mock_uvicorn.run.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
