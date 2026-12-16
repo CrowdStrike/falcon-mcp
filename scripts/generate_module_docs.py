@@ -1603,7 +1603,7 @@ def generate_overview_page(modules: dict[str, dict[str, Any]]) -> str:
     lines.append("")
     lines.append(
         "These pages document tools that run only on CrowdStrike MCP, and tools that "
-        "behave differently there than on this self-hosted server:"
+        "behave differently there than on self-hosted falcon-mcp:"
     )
     lines.append("")
     for title, path, summary in CROWDSTRIKE_MCP_ONLY_PAGES:

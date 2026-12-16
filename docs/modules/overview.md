@@ -55,7 +55,7 @@ Module and tool coverage also differs:
 
 ### CrowdStrike MCP-only tools and behavior
 
-These pages document tools that run only on CrowdStrike MCP, and tools that behave differently there than on this self-hosted server:
+These pages document tools that run only on CrowdStrike MCP, and tools that behave differently there than on self-hosted falcon-mcp:
 
 - [Cloud Compliance](/falcon-mcp/usage/crowdstrike-mcp-compliance/): Only on CrowdStrike MCP: `falcon_search_compliance_frameworks`, `falcon_search_compliance_controls`, and `falcon_get_compliance_posture`, which score cloud assets against compliance frameworks.
 - [Vulnerabilities and Cloud Assets](/falcon-mcp/usage/crowdstrike-mcp-vulnerabilities/): Only on CrowdStrike MCP: `falcon_search_images`. Available on both, but behave differently on CrowdStrike MCP: `falcon_search_vulnerabilities`, `falcon_search_serverless_vulnerabilities`, `falcon_search_cspm_assets`, and `falcon_search_cloud_insights`.

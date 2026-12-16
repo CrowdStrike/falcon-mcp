@@ -5,7 +5,7 @@
 <!-- frontmatter:sidebar order:60 -->
 
 > [!IMPORTANT]
-> These tools are available only on CrowdStrike MCP, CrowdStrike's hosted MCP server. The self-hosted falcon-mcp server does not include them. See [Differences from CrowdStrike MCP](/falcon-mcp/modules/overview/#differences-from-crowdstrike-mcp).
+> These tools are available only on CrowdStrike MCP, CrowdStrike's hosted MCP server. Self-hosted falcon-mcp does not include them. See [Differences from CrowdStrike MCP](/falcon-mcp/modules/overview/#differences-from-crowdstrike-mcp).
 
 The cloud compliance tools score your cloud estate against compliance frameworks such as PCI DSS, SOC 2, HIPAA, ISO 27001, NIST 800-53, and the CIS benchmarks. A framework is organized as framework, then section, then requirement, then control. An agent can resolve a framework by name, list its controls, and report posture for the whole tenant or for one account, environment, region, or tag.
 
@@ -65,7 +65,7 @@ When the API rejects a filter, the response carries the API error under `results
 **Required scopes:** `cloud-security-policies:read`
 
 > [!NOTE]
-> Available only on CrowdStrike MCP. The self-hosted falcon-mcp server does not have this tool.
+> Available only on CrowdStrike MCP. Self-hosted falcon-mcp does not have this tool.
 
 Search compliance frameworks to resolve a framework name to its UUID and catalog details. This is the entry point for every compliance workflow: use it first, then pass the UUID to `falcon_get_compliance_posture`.
 
@@ -107,7 +107,7 @@ Filter by authority when the user names a well-known standard. "SOC 2", "PCI", a
 **Required scopes:** `cloud-security-policies:read`
 
 > [!NOTE]
-> Available only on CrowdStrike MCP. The self-hosted falcon-mcp server does not have this tool.
+> Available only on CrowdStrike MCP. Self-hosted falcon-mcp does not have this tool.
 
 Search compliance controls and return their definitions, including the frameworks each control maps to. Use it to list the controls that make up a framework, or to find controls on a topic such as identity or encryption.
 
@@ -155,7 +155,7 @@ For topic searches, filter on `compliance_control_section`. Requirement is a cod
 **Required scopes:** `cloud-security-assets:read`
 
 > [!NOTE]
-> Available only on CrowdStrike MCP. The self-hosted falcon-mcp server does not have this tool.
+> Available only on CrowdStrike MCP. Self-hosted falcon-mcp does not have this tool.
 
 Get the compliance posture of one or more frameworks: an overall score, plus per-section scores. Use it to answer "what is our posture for framework X in account, environment, or business unit Y".
 

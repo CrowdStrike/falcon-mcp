@@ -5,7 +5,7 @@
 <!-- frontmatter:sidebar order:61 -->
 
 > [!IMPORTANT]
-> This page describes these tools as they run on CrowdStrike MCP, CrowdStrike's hosted MCP server. `falcon_search_images` is available only on CrowdStrike MCP. The other tools also exist on the self-hosted falcon-mcp server, but behave differently there, as noted under each tool. See [Differences from CrowdStrike MCP](/falcon-mcp/modules/overview/#differences-from-crowdstrike-mcp).
+> This page describes these tools as they run on CrowdStrike MCP, CrowdStrike's hosted MCP server. `falcon_search_images` is available only on CrowdStrike MCP. The other tools also exist on self-hosted falcon-mcp, but behave differently there, as noted under each tool. See [Differences from CrowdStrike MCP](/falcon-mcp/modules/overview/#differences-from-crowdstrike-mcp).
 
 These tools show where your environment is exposed to known vulnerabilities:
 
@@ -42,7 +42,7 @@ On CrowdStrike MCP, every tool on this page returns its records under `resources
 }
 ```
 
-This differs from the self-hosted falcon-mcp server, where most search tools return `results`, `pagination`, and `filter_used` instead. Paging works differently from tool to tool, and each tool section below says which fields to use.
+This differs from self-hosted falcon-mcp, where most search tools return `results`, `pagination`, and `filter_used` instead. Paging works differently from tool to tool, and each tool section below says which fields to use.
 
 When a search matches nothing, `falcon_search_vulnerabilities`, `falcon_search_cspm_assets`, and `falcon_search_cloud_insights` return an empty-result object:
 
@@ -106,7 +106,7 @@ The guide resource lists every field, and which fields support operators.
 
 **Paging:** `meta.pagination.total` is the number of matches. To get the next page, pass `meta.pagination.after` as `after`. The tool's schema also lists an `offset` parameter, but the tool ignores it, so a call with `offset` returns the first page again.
 
-**Differences from self-hosted falcon-mcp:** `facet` takes one value here, while falcon-mcp also accepts a list. A search with no matches returns the empty-result object, not an empty envelope.
+**Differences from self-hosted falcon-mcp:** `facet` takes one value here, while self-hosted falcon-mcp also accepts a list. A search with no matches returns the empty-result object, not an empty envelope.
 
 **Example prompts:**
 
@@ -140,7 +140,7 @@ Search vulnerabilities in serverless functions across AWS, Azure, and Google Clo
 
 **Paging:** use `offset` and `limit`. `meta.pagination.total` is the number of matches. When the API rejects a filter, the tool returns the API error without the FQL guide.
 
-**Differences from self-hosted falcon-mcp:** falcon-mcp returns the SARIF runs as a bare list, with no `meta`.
+**Differences from self-hosted falcon-mcp:** self-hosted falcon-mcp returns the SARIF runs as a bare list, with no `meta`.
 
 **Example prompts:**
 
@@ -152,7 +152,7 @@ Search vulnerabilities in serverless functions across AWS, Azure, and Google Clo
 **Required scopes:** `falcon-container-image:read`
 
 > [!NOTE]
-> Available only on CrowdStrike MCP. The self-hosted falcon-mcp server does not have this tool.
+> Available only on CrowdStrike MCP. Self-hosted falcon-mcp does not have this tool.
 
 List the container images that CrowdStrike Image Assessment has assessed. The tool returns images, not findings: one row per registry, repository, and tag, with finding counts and the worst severities. Use it for questions such as "which images do I have in registry X", "which images contain CVE-X", "the most vulnerable images", and "is image X running anywhere".
 
@@ -226,7 +226,7 @@ When the search matches nothing, the response echoes the filter that was actuall
 
 **Paging:** pass the previous response's `meta.next` as `after`. `meta.pagination.total` is the number of matches. `offset` also works.
 
-**Differences from self-hosted falcon-mcp:** falcon-mcp does not add `active:true`, so it returns deleted assets along with live ones unless you filter on `active`.
+**Differences from self-hosted falcon-mcp:** self-hosted falcon-mcp does not add `active:true`, so it returns deleted assets along with live ones unless you filter on `active`.
 
 **Filter examples:**
 
@@ -243,7 +243,7 @@ When a search matches nothing, the empty-result object adds a `message` when the
 
 **Paging:** pass the previous response's `meta.next` as `after`. `meta.pagination.total` is the number of matches. The tool has no `offset`.
 
-**Differences from self-hosted falcon-mcp:** falcon-mcp does not add `active:true`.
+**Differences from self-hosted falcon-mcp:** self-hosted falcon-mcp does not add `active:true`.
 
 **Filter examples:**
 
