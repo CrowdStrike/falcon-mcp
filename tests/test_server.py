@@ -363,16 +363,15 @@ class TestFalconMCPServer(unittest.TestCase):
         self.assertEqual(server.host, "0.0.0.0")
         self.assertEqual(server.port, 9090)
 
-        # Verify FastMCP receives the non-localhost host
-        mock_fastmcp.assert_called_once_with(
-            name="Falcon MCP Server",
-            instructions=BASE_INSTRUCTIONS,
-            debug=False,
-            log_level="INFO",
-            stateless_http=False,
-            host="0.0.0.0",
-            port=9090,
-        )
+        # Verify FastMCP receives the non-localhost host; without an API key the
+        # Host/Origin guard is enabled with loopback defaults.
+        mock_fastmcp.assert_called_once()
+        kwargs = mock_fastmcp.call_args.kwargs
+        self.assertEqual(kwargs["host"], "0.0.0.0")
+        self.assertEqual(kwargs["port"], 9090)
+        security = kwargs["transport_security"]
+        self.assertTrue(security.enable_dns_rebinding_protection)
+        self.assertIn("127.0.0.1:*", security.allowed_hosts)
 
     @patch("falcon_mcp.server.uvicorn")
     @patch("falcon_mcp.server.FalconClient")

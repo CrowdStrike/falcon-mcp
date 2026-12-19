@@ -24,6 +24,8 @@ Configure your CrowdStrike API credentials and server settings using environment
 | `FALCON_MCP_TRANSPORT` | `stdio` | Transport method: `stdio`, `sse`, `streamable-http` |
 | `FALCON_MCP_DEBUG` | `false` | Enable debug logging |
 | `FALCON_MCP_HOST` | `127.0.0.1` | Host for HTTP transports |
+| `FALCON_MCP_ALLOWED_HOSTS` | loopback hosts | Additional allowed Host headers for unkeyed non-loopback HTTP binds |
+| `FALCON_MCP_ALLOWED_ORIGINS` | loopback origins | Additional allowed Origin headers for unkeyed non-loopback HTTP binds |
 | `FALCON_MCP_PORT` | `8000` | Port for HTTP transports |
 | `FALCON_MCP_STATELESS_HTTP` | `false` | Stateless mode for scalable deployments (required for AWS AgentCore) |
 | `FALCON_MCP_API_KEY` | — | API key for HTTP transport authentication |
@@ -63,6 +65,8 @@ FALCON_BASE_URL=https://api.crowdstrike.com
 #FALCON_MCP_TRANSPORT=stdio
 #FALCON_MCP_DEBUG=false
 #FALCON_MCP_HOST=127.0.0.1
+#FALCON_MCP_ALLOWED_HOSTS=mcp.example.com:8000
+#FALCON_MCP_ALLOWED_ORIGINS=https://client.example.com
 #FALCON_MCP_PORT=8000
 #FALCON_MCP_STATELESS_HTTP=false
 #FALCON_MCP_API_KEY=your-api-key
@@ -104,6 +108,13 @@ without an API key (it does not refuse to start). Set `--api-key` whenever you b
 ```bash
 falcon-mcp --transport streamable-http --host 0.0.0.0 --api-key your-secret-key
 ```
+
+On a non-loopback bind without an API key, the server also validates Host and Origin headers. It
+allows loopback values by default. If an unkeyed LAN or container client connects through another
+hostname, set `FALCON_MCP_ALLOWED_HOSTS` (or `--allowed-hosts`) to its Host header, including the
+port; set `FALCON_MCP_ALLOWED_ORIGINS` (or `--allowed-origins`) if the client sends an Origin header.
+Both accept comma-separated values; a `:*` suffix allows any port. Deployments with an API key keep
+the SDK's existing non-loopback behavior. These header checks do not replace authentication.
 
 The key is a self-generated value (any secure string you create) that callers must send in the
 `x-api-key` header; requests without a matching key are rejected with `401 Unauthorized`. It is
