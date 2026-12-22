@@ -1163,6 +1163,54 @@ class TestHostedMcpNotes(unittest.TestCase):
                 f"Tool {name!r} has a hosted-MCP note but is not named in the overview summary",
             )
 
+    def test_missing_crowdstrike_mcp_page_raises(self):
+        import scripts.generate_module_docs as _gmd
+
+        with patch.object(
+            _gmd,
+            "CROWDSTRIKE_MCP_ONLY_PAGES",
+            [("Gone", "usage/crowdstrike-mcp-gone", "x")],
+        ):
+            with self.assertRaises(ValueError) as ctx:
+                validate_hosted_mcp_notes(self.modules)
+        self.assertIn("usage/crowdstrike-mcp-gone", str(ctx.exception))
+
+    def test_overview_links_every_crowdstrike_mcp_page(self):
+        from scripts.generate_module_docs import CROWDSTRIKE_MCP_ONLY_PAGES
+
+        page = generate_overview_page(self.modules)
+        section = page.split("### CrowdStrike MCP-only tools and behavior", 1)[1]
+
+        for _, path, _ in CROWDSTRIKE_MCP_ONLY_PAGES:
+            self.assertIn(
+                f"/falcon-mcp/{path}/",
+                section,
+                f"Page {path!r} is not linked from the CrowdStrike MCP overview section",
+            )
+
+    def test_hosted_only_tools_are_labeled_on_their_pages(self):
+        """A tool documented on a CrowdStrike MCP page but absent from this server must say so.
+
+        The pages are hand-written, so nothing else stops a tool section from losing its
+        "only on CrowdStrike MCP" note, or a new hosted-only tool being added without one.
+        """
+        import re
+
+        from scripts.generate_module_docs import CROWDSTRIKE_MCP_ONLY_PAGES, PROJECT_ROOT
+
+        for _, path, _ in CROWDSTRIKE_MCP_ONLY_PAGES:
+            text = (PROJECT_ROOT / "docs" / f"{path}.md").read_text()
+            for section in re.split(r"^### ", text, flags=re.MULTILINE)[1:]:
+                match = re.match(r"`(falcon_[a-z_]+)`", section)
+                if not match or match.group(1) in self.tool_names:
+                    continue
+                self.assertIn(
+                    "Available only on CrowdStrike MCP",
+                    section,
+                    f"{match.group(1)!r} on {path} is not a falcon-mcp tool but its "
+                    "section does not say it is available only on CrowdStrike MCP",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
