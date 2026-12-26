@@ -11,12 +11,56 @@ from mcp.server import FastMCP
 from mcp.server.fastmcp.resources import TextResource
 from pydantic import AnyUrl, Field
 
+from falcon_mcp.common.errors import _format_error_response
 from falcon_mcp.modules.base import BaseModule
 from falcon_mcp.resources.discover import (
     SEARCH_APPLICATIONS_FQL_DOCUMENTATION,
     SEARCH_MANAGED_ASSETS_FQL_DOCUMENTATION,
     SEARCH_UNMANAGED_ASSETS_FQL_DOCUMENTATION,
 )
+
+
+def _is_self_contained_fql(filter: str) -> bool:
+    """Return True if every parenthesis outside a quoted value is matched in order.
+
+    A filter such as ``a),b+(c`` has as many ``(`` as ``)`` but closes a group it
+    did not open, so wrapping it in parentheses would not keep it contained.
+    """
+    depth = 0
+    in_quote = False
+    escaped = False
+    for char in filter:
+        if in_quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == "'":
+                in_quote = False
+            continue
+        if char == "'":
+            in_quote = True
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0 and not in_quote
+
+
+def _scope_filter(base_filter: str, filter: str | None) -> str | None:
+    """Combine a fixed base filter with a caller's FQL, keeping the caller's part grouped.
+
+    In FQL ``+`` binds tighter than ``,``, so ``base+a,b`` means ``(base AND a) OR b``.
+    Parenthesizing the caller's filter keeps an OR inside it from widening the
+    result beyond the base filter. Returns None if the filter cannot be grouped.
+    """
+    if not filter:
+        return base_filter
+    if not _is_self_contained_fql(filter):
+        return None
+    return f"{base_filter}+({filter})"
 
 
 class DiscoverModule(BaseModule):
@@ -193,14 +237,17 @@ class DiscoverModule(BaseModule):
         asset details including platform, network, and criticality information.
         Responses include `pagination.total` (the total number of records matching the filter, or null when the API does not report a count) — use it to answer "how many" questions.
         """
-        # Always enforce entity_type:'unmanaged' filter
-        base_filter = "entity_type:'unmanaged'"
-
-        # Combine with user filter if provided
-        if filter:
-            combined_filter = f"{base_filter}+{filter}"
-        else:
-            combined_filter = base_filter
+        # Always enforce entity_type:'unmanaged' filter; the caller's filter is
+        # parenthesized so an OR inside it cannot widen the result.
+        combined_filter = _scope_filter("entity_type:'unmanaged'", filter)
+        if combined_filter is None:
+            return [
+                _format_error_response(
+                    "Invalid FQL filter: unbalanced parentheses",
+                    details={"filter": filter},
+                    operation="combined_hosts",
+                )
+            ]
 
         assets, pagination = self._base_search_with_meta(
             operation="combined_hosts",
@@ -267,14 +314,17 @@ class DiscoverModule(BaseModule):
         `falcon://discover/managed-assets/fql-guide` for filters; returns full asset details.
         Responses include `pagination.total` (the total number of records matching the filter, or null when the API does not report a count) — use it to answer "how many" questions.
         """
-        # Always enforce entity_type:'managed' filter
-        base_filter = "entity_type:'managed'"
-
-        # Combine with user filter if provided
-        if filter:
-            combined_filter = f"{base_filter}+{filter}"
-        else:
-            combined_filter = base_filter
+        # Always enforce entity_type:'managed' filter; the caller's filter is
+        # parenthesized so an OR inside it cannot widen the result.
+        combined_filter = _scope_filter("entity_type:'managed'", filter)
+        if combined_filter is None:
+            return [
+                _format_error_response(
+                    "Invalid FQL filter: unbalanced parentheses",
+                    details={"filter": filter},
+                    operation="combined_hosts",
+                )
+            ]
 
         assets, pagination = self._base_search_with_meta(
             operation="combined_hosts",
