@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import uvicorn
 from dotenv import load_dotenv
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 from falcon_mcp import registry
 from falcon_mcp.client import FalconClient, get_version
@@ -74,6 +75,8 @@ class FalconMCPServer:
         read_only: bool = False,
         allowed_tools: set[str] | None = None,
         excluded_tools: set[str] | None = None,
+        allowed_hosts: list[str] | None = None,
+        allowed_origins: list[str] | None = None,
     ):
         """Initialize the Falcon MCP server.
 
@@ -94,6 +97,8 @@ class FalconMCPServer:
             read_only: Register only read-only tools, overriding allowed_tools
             allowed_tools: Additive allow-list of prefixed tool names.
             excluded_tools: Deny-list of prefixed tool names; wins over allowed_tools
+            allowed_hosts: Additional Host header values for unkeyed non-loopback HTTP binds
+            allowed_origins: Additional Origin header values for unkeyed non-loopback HTTP binds
 
         Raises:
             ValueError: If allowed_tools or excluded_tools name unknown tools
@@ -163,6 +168,18 @@ class FalconMCPServer:
             raise RuntimeError(msg)
 
         # Initialize the MCP server
+        extra_settings: dict[str, Any] = {}
+        if self.host not in _LOOPBACK_HOSTS and not self.api_key:
+            extra_settings["transport_security"] = TransportSecuritySettings(
+                allowed_hosts=["127.0.0.1:*", "localhost:*", "[::1]:*", *(allowed_hosts or [])],
+                allowed_origins=[
+                    "http://127.0.0.1:*",
+                    "http://localhost:*",
+                    "http://[::1]:*",
+                    *(allowed_origins or []),
+                ],
+            )
+
         self.server = FastMCP(
             name="Falcon MCP Server",
             instructions=self._instructions(),
@@ -171,6 +188,7 @@ class FalconMCPServer:
             stateless_http=self.stateless_http,
             host=self.host,
             port=self.port,
+            **extra_settings,
         )
 
         # Set the server version in MCP protocol metadata (returned in initialize handshake)
@@ -602,6 +620,23 @@ def parse_args() -> argparse.Namespace:
     )
 
     parser.add_argument(
+        "--allowed-hosts",
+        type=parse_tools_list,
+        default=parse_tools_list(os.environ.get("FALCON_MCP_ALLOWED_HOSTS", "")),
+        metavar="HOST1,HOST2,...",
+        help="Comma-separated Host header allow-list for unkeyed non-loopback HTTP binds "
+        "(env: FALCON_MCP_ALLOWED_HOSTS)",
+    )
+    parser.add_argument(
+        "--allowed-origins",
+        type=parse_tools_list,
+        default=parse_tools_list(os.environ.get("FALCON_MCP_ALLOWED_ORIGINS", "")),
+        metavar="ORIGIN1,ORIGIN2,...",
+        help="Comma-separated Origin header allow-list for unkeyed non-loopback HTTP binds "
+        "(env: FALCON_MCP_ALLOWED_ORIGINS)",
+    )
+
+    parser.add_argument(
         "--user-agent-comment",
         default=os.environ.get("FALCON_MCP_USER_AGENT_COMMENT"),
         help="Additional information to include in the User-Agent comment section (env: FALCON_MCP_USER_AGENT_COMMENT)",
@@ -698,6 +733,8 @@ def main() -> None:
             api_key=args.api_key,
             host=args.host,
             port=args.port,
+            allowed_hosts=args.allowed_hosts,
+            allowed_origins=args.allowed_origins,
             member_cid=args.member_cid,
             proxy=args.proxy,
             dynamic=args.dynamic,
