@@ -452,6 +452,13 @@ class FalconMCPServer:
         Args:
             app: The ASGI application from FastMCP
         """
+        # An empty key means the option or FALCON_MCP_API_KEY was set without a
+        # value. Starting without authentication here would hide that mistake.
+        if self.api_key is not None and not self.api_key.strip():
+            raise ValueError(
+                "--api-key (or FALCON_MCP_API_KEY) is set but empty. "
+                "Give it a value, or unset it to run without authentication."
+            )
         app = strip_trailing_slash_middleware(app)
         app = normalize_content_type_middleware(app)
         if self.api_key:
